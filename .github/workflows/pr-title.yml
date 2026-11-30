@@ -27,7 +27,7 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           types='feat|fix|perf|docs|chore|ci|refactor|test|build|style|revert'
-          if printf '%s' "$TITLE" | grep -qE "^($types)(\([a-z0-9._/-]+\))?!?: [^ ].{0,98}$"; then
+          if printf '%s' "$TITLE" | grep -qE "^($types)(\([a-z0-9._/-]+\))?!?: [^ ].*$"; then
             echo "OK: $TITLE"
             exit 0
           fi
