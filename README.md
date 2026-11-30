@@ -22,7 +22,7 @@ pins.
 |----------|--------------|--------------------|
 | [`rust-ci.yml`](.github/workflows/rust-ci.yml) | fmt, clippy `-D warnings`, tests on Linux/macOS/Windows, MSRV, cargo-deny, a static musl build check, TruffleHog secret scan | `contents: read` |
 | [`rust-release-build.yml`](.github/workflows/rust-release-build.yml) | builds and packages a binary for Linux musl x86_64/aarch64, macOS x86_64/arm64 and Windows x86_64, plus `SHA256SUMS` (artifact `release-dist`) | `contents: read` |
-| [`rust-release-publish.yml`](.github/workflows/rust-release-publish.yml) | attests build provenance, uploads `release-dist` to the draft release, publishes it | `contents: write`, `id-token: write`, `attestations: write`, `artifact-metadata: write` |
+| [`rust-release-publish.yml`](.github/workflows/rust-release-publish.yml) | attests build provenance (the signer is this workflow: verify with `--signer-workflow getauthproxy/.github/.github/workflows/rust-release-publish.yml`), uploads `release-dist` to the draft release, publishes it | `contents: write`, `id-token: write`, `attestations: write`, `artifact-metadata: write` |
 | [`pr-title.yml`](.github/workflows/pr-title.yml) | fails a pull request whose title is not a Conventional Commit | none |
 
 [getauthproxy/cli](https://github.com/getauthproxy/cli) shows them wired together: `ci.yml`
