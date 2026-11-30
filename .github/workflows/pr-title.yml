@@ -12,8 +12,8 @@ name: PR title (reusable)
 on:
   workflow_call:
 
-permissions:
-  contents: read
+# Needs no token permissions; callers may grant none.
+permissions: {}
 
 jobs:
   conventional:
