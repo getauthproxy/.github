@@ -20,8 +20,10 @@ Thanks for helping. This guide applies to every repository in the
   release tooling uses it to pick the next version and write the changelog:
   - `fix:` and `perf:` → patch release; `feat:` → minor release;
   - a `!` after the type or scope (`feat!:`, `fix(api)!:`) → major release;
-  - while a project is at `0.x`, Cargo's SemVer rules shift this down one level: a breaking change
-    is a minor release and a feature is a patch release;
+  - while a project is at `0.x`, a breaking change is a minor release instead of a major one;
+    features stay minor releases (our Rust projects set release-plz's
+    `features_always_increment_minor = true`, unlike Cargo's 0.x default where a feature is a
+    patch);
   - `docs:`, `chore:`, `ci:`, `refactor:`, `test:`, `build:`, `style:`, `revert:` → no release on
     their own; they ship with the next release that has a `feat`, `fix` or `perf` change.
   - Mark a breaking change with `!` in the title, not only with a `BREAKING CHANGE:` footer: the
