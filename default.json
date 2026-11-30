@@ -1,0 +1,51 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared Renovate preset for getauthproxy repositories. Use it with \"extends\": [\"github>getauthproxy/.github\"].",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits"],
+  "timezone": "Europe/Paris",
+  "schedule": ["before 7am on monday"],
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "branchConcurrentLimit": 0,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 7am on monday"]
+  },
+  "packageRules": [
+    {
+      "description": "One weekly PR for every non-major Cargo update.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "!/^0\\./",
+      "groupName": "non-major dependencies"
+    },
+    {
+      "description": "The TLS stack moves together.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["rustls", "webpki-roots", "rustls-webpki", "ring"],
+      "groupName": "TLS stack"
+    },
+    {
+      "description": "One PR for GitHub Actions and reusable workflows (pinned to digests).",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Container images that workflows run with `docker run` (pinned to digests).",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["docker"],
+      "groupName": "GitHub Actions"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Images pinned as `image:tag@sha256:digest` inside workflow `run:` steps (TruffleHog, actionlint).",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "(?<depName>(?:ghcr\\.io/)?[a-z0-9._/-]+):(?<currentValue>[0-9][^@\\s]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in this tool does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Security issues go to the security policy, not here.**
+        Never paste tokens, credentials or `credentials.json` contents.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `--version`.
+      placeholder: authproxy 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux x86_64
+        - Linux arm64
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows x86_64
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Release archive
+        - Installer script
+        - cargo install
+        - Built from source
+        - Other
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The command you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output
+      description: Relevant output, for example with `--verbose` (tokens are redacted). Check it for secrets first.
+      render: text

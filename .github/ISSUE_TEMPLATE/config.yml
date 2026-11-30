@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/getauthproxy/.github/blob/main/SECURITY.md
+    about: Never in a public issue. Use private vulnerability reporting or email.
+  - name: AuthProxy documentation
+    url: https://authproxy.app/docs
+    about: How to set up sites, identity providers, access policies and more.
+  - name: Account, billing or the hosted service
+    url: mailto:hello@authproxy.app
+    about: Questions about your AuthProxy account rather than this code.
