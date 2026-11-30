@@ -29,9 +29,14 @@ Fixes go into the latest release. Please upgrade before reporting.
 
 ## Verifying what you run
 
-Release archives carry signed build-provenance attestations created by the repository's release
-workflow. Verify one with:
+Release archives carry signed build-provenance attestations, created by the shared release
+workflow in this repository (`rust-release-publish.yml`, called by each project's release run).
+Verify one with:
 
 ```bash
-gh attestation verify <archive> --repo getauthproxy/<repository>
+gh attestation verify <archive> --repo getauthproxy/<repository> \
+  --signer-workflow getauthproxy/.github/.github/workflows/rust-release-publish.yml
 ```
+
+`--repo` checks the source repository; `--signer-workflow` is needed because the signer is the
+reusable workflow, not the project's own.
