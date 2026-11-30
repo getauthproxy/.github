@@ -30,6 +30,8 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 10
+  RUSTUP_MAX_RETRIES: 10
 
 jobs:
   lint:
@@ -43,7 +45,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+        run: |
+          # static.rust-lang.org downloads sometimes fail on runners: retry with backoff.
+          for i in 1 2 3 4; do rustup toolchain install stable --profile minimal --component rustfmt,clippy && break; [ "$i" = 4 ] && exit 1; sleep $((i * 15)); done
+          rustup default stable
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -71,7 +76,10 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         shell: bash
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: |
+          # static.rust-lang.org downloads sometimes fail on runners: retry with backoff.
+          for i in 1 2 3 4; do rustup toolchain install stable --profile minimal && break; [ "$i" = 4 ] && exit 1; sleep $((i * 15)); done
+          rustup default stable
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -104,7 +112,10 @@ jobs:
       - name: Install Rust ${{ inputs.msrv }}
         env:
           MSRV: ${{ inputs.msrv }}
-        run: rustup toolchain install "$MSRV" --profile minimal && rustup default "$MSRV"
+        run: |
+          # static.rust-lang.org downloads sometimes fail on runners: retry with backoff.
+          for i in 1 2 3 4; do rustup toolchain install "$MSRV" --profile minimal && break; [ "$i" = 4 ] && exit 1; sleep $((i * 15)); done
+          rustup default "$MSRV"
       - run: cargo test --all-features --locked
 
   deny:
@@ -136,7 +147,9 @@ jobs:
       - name: Install Rust + musl
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
-          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl && rustup default stable
+          # static.rust-lang.org downloads sometimes fail on runners: retry with backoff.
+          for i in 1 2 3 4; do rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl && break; [ "$i" = 4 ] && exit 1; sleep $((i * 15)); done
+          rustup default stable
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
