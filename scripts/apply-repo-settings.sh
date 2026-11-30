@@ -45,10 +45,9 @@ step "secret scanning + push protection" gh api -X PATCH "repos/$repo" --input -
 {"security_and_analysis": {"secret_scanning": {"status": "enabled"},
   "secret_scanning_push_protection": {"status": "enabled"}}}
 JSON
-step "code scanning default setup (CodeQL: rust, actions)" \
-  gh api -X PATCH "repos/$repo/code-scanning/default-setup" --input - <<JSON
-{"state": "configured", "query_suite": "default", "languages": ["actions", "rust"]}
-JSON
+# CodeQL default setup picks the languages it finds (Rust and Actions in a Rust repository).
+step "code scanning default setup (CodeQL)" \
+  gh api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured -f query_suite=default
 
 # Ruleset on the default branch: PR required (squash), required checks, linear history,
 # no force-push, no deletion. Repository admins may bypass through a pull request only, so a

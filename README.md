@@ -44,7 +44,7 @@ images run from workflows. A repository uses it with:
 [`scripts/apply-repo-settings.sh`](scripts/apply-repo-settings.sh) applies the standard settings to
 a repository with `gh api`: squash-only merges with the PR title as the commit, a read-only default
 `GITHUB_TOKEN`, Dependabot alerts, private vulnerability reporting, secret scanning with push
-protection, CodeQL default setup (Rust and Actions), and a `main` ruleset (PR required, required
+protection, CodeQL default setup (languages detected by GitHub), and a `main` ruleset (PR required, required
 checks, linear history, no force-push or deletion).
 
 ```bash
