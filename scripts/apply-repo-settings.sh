@@ -33,6 +33,8 @@ step "merge settings" gh api -X PATCH "repos/$repo" \
   -F has_wiki=false -F has_projects=false
 
 # Actions: read-only GITHUB_TOKEN by default; allow Actions to open PRs (release-plz).
+# The organization must allow it first (Settings → Actions → General → Workflow permissions),
+# which needs an org owner.
 step "actions token permissions" gh api -X PUT "repos/$repo/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
 
@@ -80,8 +82,11 @@ ruleset="$(cat <<JSON
 }
 JSON
 )"
-existing="$(gh api "repos/$repo/rulesets" --jq '.[] | select(.name == "main") | .id' 2>/dev/null || true)"
-if [ -n "$existing" ]; then
+existing=""
+if list="$(gh api "repos/$repo/rulesets" --jq '.[] | select(.name == "main") | .id' 2>/dev/null)"; then
+  existing="$list"
+fi
+if [ -n "$existing" ] && [ "$existing" -eq "$existing" ] 2>/dev/null; then
   step "ruleset main (update $existing)" gh api -X PUT "repos/$repo/rulesets/$existing" --input - <<<"$ruleset"
 else
   step "ruleset main (create)" gh api -X POST "repos/$repo/rulesets" --input - <<<"$ruleset"
