@@ -21,13 +21,27 @@ pins.
 | Workflow | What it does | Caller permissions |
 |----------|--------------|--------------------|
 | [`rust-ci.yml`](.github/workflows/rust-ci.yml) | fmt, clippy `-D warnings`, tests on Linux/macOS/Windows, MSRV, cargo-deny, a static musl build check, TruffleHog secret scan | `contents: read` |
-| [`rust-release-build.yml`](.github/workflows/rust-release-build.yml) | builds and packages a binary for Linux musl x86_64/aarch64, macOS x86_64/arm64 and Windows x86_64, plus `SHA256SUMS` (artifact `release-dist`) | `contents: read` |
+| [`rust-release-build.yml`](.github/workflows/rust-release-build.yml) | builds and packages a binary for Linux musl x86_64/aarch64, macOS x86_64/arm64 and Windows x86_64, plus `SHA256SUMS` (artifact `release-dist`). `targets: all` (the default, for releases) needs every target; a PR dry run can use `no-macos` + `macos` so macOS never blocks (see below) | `contents: read` |
 | [`rust-release-publish.yml`](.github/workflows/rust-release-publish.yml) | attests build provenance (the signer is this workflow: verify with `--signer-workflow getauthproxy/.github/.github/workflows/rust-release-publish.yml`), uploads `release-dist` to the draft release, publishes it | `contents: write`, `id-token: write`, `attestations: write`, `artifact-metadata: write` |
 | [`pr-title.yml`](.github/workflows/pr-title.yml) | fails a pull request whose title is not a Conventional Commit | none |
 
 [getauthproxy/cli](https://github.com/getauthproxy/cli) shows them wired together: `ci.yml`
 (checks and a release dry run on every PR), `pr-title.yml`, and `release.yml` (release-plz opens the
 release PR; merging it tags, builds, attests and publishes).
+
+### macOS on pull requests is best effort
+
+GitHub Free gives an organization a handful of macOS runners, shared by every repository, so a
+macOS job can sit queued for a long time. Pull requests must not wait on them, but a release must
+still ship both macOS binaries. So in a caller:
+
+- **Required checks** are the Linux and Windows jobs only: `rust / test (ubuntu-24.04)`,
+  `rust / test (windows-2025)`, `release-dry-run / checksums`, the Linux and Windows installer
+  tests, and the Linux-only jobs. `rust / test (macos-15)` still runs, but is not required.
+- **The dry run is two calls:** `targets: no-macos` (Linux + Windows + `SHA256SUMS`, required)
+  and `targets: macos` (both macOS builds, best effort). No required job `needs` a macOS job.
+- **The release build keeps `targets: all`:** every leg must succeed and the checksums job
+  refuses a partial set, so a release without its macOS binaries fails instead of publishing.
 
 ## Renovate preset
 

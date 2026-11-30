@@ -7,6 +7,16 @@
 #   SHA256SUMS over all of the above.
 # CI calls it on every pull request as a dry run; the release workflow calls it with the new tag,
 # then hands `release-dist` to rust-release-publish.yml.
+#
+# `targets` picks the legs. A release uses `all` (the default): every target must build, so a
+# release can never publish without its macOS binaries. A pull-request dry run can split it in two
+# calls, so that macOS runners (scarce on GitHub Free: a handful of slots shared by the whole
+# organization) never block a merge:
+#
+#   release-dry-run:        { targets: no-macos }  # Linux + Windows, SHA256SUMS: make it required
+#   release-dry-run-macos:  { targets: macos }     # both macOS builds, best effort, no SHA256SUMS
+#
+# Each call's artifacts are prefixed with its `targets` value, so the two calls never mix files.
 name: Rust release build (reusable)
 
 on:
@@ -21,6 +31,13 @@ on:
         required: false
         type: string
         default: ""
+      targets:
+        description: >-
+          Which targets to build: `all` (the five; required for a release), `no-macos` (Linux and
+          Windows) or `macos` (the two macOS targets; no SHA256SUMS / release-dist artifact).
+        required: false
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -37,12 +54,13 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
-          - { target: x86_64-apple-darwin, os: macos-15 }
-          - { target: aarch64-apple-darwin, os: macos-15 }
-          - { target: x86_64-pc-windows-msvc, os: windows-2025 }
+        include: >-
+          ${{ fromJSON(
+            inputs.targets == 'all' && '[{"target":"x86_64-unknown-linux-musl","os":"ubuntu-24.04"},{"target":"aarch64-unknown-linux-musl","os":"ubuntu-24.04-arm"},{"target":"x86_64-apple-darwin","os":"macos-15"},{"target":"aarch64-apple-darwin","os":"macos-15"},{"target":"x86_64-pc-windows-msvc","os":"windows-2025"}]'
+            || inputs.targets == 'no-macos' && '[{"target":"x86_64-unknown-linux-musl","os":"ubuntu-24.04"},{"target":"aarch64-unknown-linux-musl","os":"ubuntu-24.04-arm"},{"target":"x86_64-pc-windows-msvc","os":"windows-2025"}]'
+            || inputs.targets == 'macos' && '[{"target":"x86_64-apple-darwin","os":"macos-15"},{"target":"aarch64-apple-darwin","os":"macos-15"}]'
+            || '[{"target":"invalid-targets-input","os":"ubuntu-24.04"}]'
+          ) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -55,6 +73,14 @@ jobs:
       TARGET: ${{ matrix.target }}
       REF: ${{ inputs.ref }}
     steps:
+      - name: Check the targets input
+        if: matrix.target == 'invalid-targets-input'
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          echo "::error::targets must be all, no-macos or macos (got '$TARGETS')"
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
@@ -117,7 +143,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dist-${{ matrix.target }}
+          name: dist-${{ inputs.targets }}-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
           retention-days: 7
@@ -125,6 +151,8 @@ jobs:
   checksums:
     name: checksums
     needs: build
+    # A macOS-only call is a best-effort build check: it publishes nothing, so no release-dist.
+    if: inputs.targets != 'macos'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -141,12 +169,22 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: dist-*
+          pattern: dist-${{ inputs.targets }}-*
           path: dist
           merge-multiple: true
 
       - name: Add the installers and write SHA256SUMS
+        env:
+          BIN: ${{ inputs.bin }}
+          TARGETS: ${{ inputs.targets }}
         run: |
+          # A release must carry every target: refuse a partial set rather than publish it.
+          if [ "$TARGETS" = all ]; then
+            for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin; do
+              [ -f "dist/$BIN-$t.tar.gz" ] || { echo "::error::missing dist/$BIN-$t.tar.gz"; exit 1; }
+            done
+            [ -f "dist/$BIN-x86_64-pc-windows-msvc.zip" ] || { echo "::error::missing the Windows archive"; exit 1; }
+          fi
           for f in install.sh install.ps1; do [ -f "$f" ] && cp "$f" dist/; done
           cd dist
           sha256sum -- * > SHA256SUMS
