@@ -3,6 +3,8 @@
 # Produces one workflow artifact, `release-dist`, holding:
 #   <bin>-<target>.tar.gz (or .zip on Windows), each with the binary, LICENSE, NOTICE, README.md
 #   and THIRD-PARTY-LICENSES.txt (when the repo has scripts/third_party_licenses.py);
+#   <bin>-<target> (<bin>-<target>.exe on Windows): the same binary on its own, for the binaries' own
+#   `update` command, which then needs no gzip, tar or zip code (AuthProxy ADR-071 §7);
 #   install.sh / install.ps1 when the repo has them;
 #   SHA256SUMS over all of the above.
 # CI calls it on every pull request as a dry run; the release workflow calls it with the new tag,
@@ -139,6 +141,11 @@ jobs:
             *windows*) (cd pkg && 7z a -tzip "../dist/$name.zip" "$name" >/dev/null) ;;
             *) tar -C pkg -czf "dist/$name.tar.gz" "$name" ;;
           esac
+          # The raw binary too, byte-identical to the one in the archive (self-update downloads it).
+          case "$TARGET" in
+            *windows*) cp "target/$TARGET/release/$exe" "dist/$name.exe" ;;
+            *) cp "target/$TARGET/release/$exe" "dist/$name" ;;
+          esac
           ls -l dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -182,8 +189,10 @@ jobs:
           if [ "$TARGETS" = all ]; then
             for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin; do
               [ -f "dist/$BIN-$t.tar.gz" ] || { echo "::error::missing dist/$BIN-$t.tar.gz"; exit 1; }
+              [ -f "dist/$BIN-$t" ] || { echo "::error::missing dist/$BIN-$t"; exit 1; }
             done
             [ -f "dist/$BIN-x86_64-pc-windows-msvc.zip" ] || { echo "::error::missing the Windows archive"; exit 1; }
+            [ -f "dist/$BIN-x86_64-pc-windows-msvc.exe" ] || { echo "::error::missing the Windows binary"; exit 1; }
           fi
           for f in install.sh install.ps1; do [ -f "$f" ] && cp "$f" dist/; done
           cd dist
